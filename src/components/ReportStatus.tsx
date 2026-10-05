@@ -8,6 +8,7 @@ import {
   fontSize,
   fontWeight,
   getStatusPalette,
+  shadow,
 } from '@/theme';
 import { MaterialCommunityIcons, STATUS_ICONS } from '@/theme/icons';
 
@@ -85,6 +86,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs + 2,
     borderWidth: 1,
     alignSelf: 'flex-start',
+    ...shadow.sm,
   },
   label: {
     fontWeight: fontWeight.semibold,

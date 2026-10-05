@@ -6,6 +6,7 @@ import {
   MaterialCommunityIcons,
   ICONS,
   getCategoryIcon,
+  getCategoryTone,
   colors,
   radii,
   spacing,
@@ -64,6 +65,10 @@ export const ReportCard = React.memo(
     const titleIsCategory = !report.title || report.title === categoryLabel;
     const headline = titleIsCategory ? null : report.title;
 
+    // Matiz da categoria: dá identidade ao cartão e permite reconhecer o tipo
+    // de problema antes de ler qualquer texto.
+    const tone = getCategoryTone(report.category?.slug);
+
     const accessibilityLabel = [
       categoryLabel,
       headline,
@@ -76,6 +81,10 @@ export const ReportCard = React.memo(
 
     return (
       <View style={[styles.card, style]}>
+        {/* Trilho de cor da categoria: marca o tipo do problema na lateral
+            esquerda do cartão. É a pista mais rápida numa lista. */}
+        <View style={[styles.categoryRail, { backgroundColor: tone.base }]} />
+
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
@@ -87,13 +96,13 @@ export const ReportCard = React.memo(
           ]}
         >
           <View style={styles.header}>
-            <View style={styles.category}>
+            <View style={[styles.category, { backgroundColor: tone.soft }]}>
               <MaterialCommunityIcons
                 name={getCategoryIcon(report.category?.slug)}
-                size={18}
-                color={colors.primary}
+                size={16}
+                color={tone.fg}
               />
-              <Text style={styles.categoryLabel} numberOfLines={1}>
+              <Text style={[styles.categoryLabel, { color: tone.fg }]} numberOfLines={1}>
                 {categoryLabel}
               </Text>
             </View>
@@ -145,7 +154,7 @@ export const ReportCard = React.memo(
               pressed && styles.supportButtonPressed,
             ]}
           >
-            <MaterialCommunityIcons name={ICONS.thumbUp} size={18} color={colors.primary} />
+            <MaterialCommunityIcons name={ICONS.thumbUp} size={18} color={colors.accent} />
             <Text style={styles.supportLabel}>Apoiar</Text>
           </Pressable>
         ) : null}
@@ -158,23 +167,29 @@ ReportCard.displayName = 'ReportCard';
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
-    ...shadow.sm,
-    // Sem `maxWidth`/`alignSelf` aqui: quem limita a largura da coluna é a
-    // tela. Um teto fixo no card quebraria o grid de 2–3 colunas do desktop,
-    // deixando os cards centralizados em caixas de largura incerta.
+    ...shadow.md,
     width: '100%',
+  },
+  categoryRail: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
   },
   main: {
     padding: spacing.base,
+    // Compensa o trilho para o texto não encostar na faixa de cor.
+    paddingLeft: spacing.base + 4,
     gap: spacing.xs,
   },
   mainPressed: {
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.surfaceHighlight,
   },
   header: {
     flexDirection: 'row',
@@ -186,13 +201,19 @@ const styles = StyleSheet.create({
   category: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm - 4,
+    gap: spacing.xs + 2,
     flexShrink: 1,
+    // A categoria deixa de ser um texto solto e vira uma etiqueta própria:
+    // fundo do matiz + raio menor, para não competir com o selo de status.
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.xs,
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
   },
   categoryLabel: {
-    fontSize: fontSize.small,
+    fontSize: fontSize.caption,
     fontWeight: fontWeight.semibold,
-    color: colors.textSecondary,
     flexShrink: 1,
   },
   title: {
@@ -238,14 +259,17 @@ const styles = StyleSheet.create({
     minHeight: HIT_SIZE,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
-    backgroundColor: colors.primarySoft,
+    // Fundo em ocre suave: o apoio é a ação social do app e precisa ler como
+    // "contribua", separada do verde da marca, que fica para navegação e
+    // registro. O contraste entre os dois dá um segundo eixo de hierarquia.
+    backgroundColor: colors.accentSoft,
   },
   supportButtonPressed: {
-    backgroundColor: colors.primaryBorder,
+    backgroundColor: colors.accentBorder,
   },
   supportLabel: {
     fontSize: fontSize.small,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.accent,
   },
 });

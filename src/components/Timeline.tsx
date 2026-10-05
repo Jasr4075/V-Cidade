@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Image } from 'react-native';
 import { ReportUpdate, Photo } from '@/types';
 import { formatDate } from '@/utils';
 import { UPDATE_STATUS_LABELS } from '@/constants';
-import { getUpdateStatusPalette, statusTone, MaterialCommunityIcons, ICONS, UPDATE_STATUS_ICONS, colors, radii, spacing, fontSize, fontWeight, lineHeight } from '@/theme';
+import { getUpdateStatusPalette, statusTone, MaterialCommunityIcons, ICONS, UPDATE_STATUS_ICONS, colors, radii, spacing, fontSize, fontWeight, lineHeight, shadow } from '@/theme';
 interface TimelineProps {
   updates: (ReportUpdate & { photos?: Photo[] })[];
   initialReport?: {
@@ -155,12 +155,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   marker: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: radii.pill,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadow.sm,
   },
   line: {
     flex: 1,
@@ -206,5 +207,7 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: radii.sm,
     backgroundColor: colors.surfaceSunken,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 });

@@ -11,7 +11,7 @@ import {
 import { Button } from './Button';
 import { Report, RelationType } from '@/types';
 import { RELATION_TYPE_LABELS } from '@/constants';
-import { MaterialCommunityIcons, ICONS, getCategoryIcon, colors, palette, radii, shadow, spacing, fontSize, fontWeight, lineHeight, layout, HIT_SIZE } from '@/theme';
+import { MaterialCommunityIcons, ICONS, getCategoryIcon, colors, radii, shadow, spacing, fontSize, fontWeight, lineHeight, layout, HIT_SIZE } from '@/theme';
 interface ReportRelationModalProps {
   visible: boolean;
   currentReport: Report;
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     backgroundColor: colors.surface,
-    shadowColor: palette.gray900,
+    shadowColor: '#2A2118',
     ...(shadow.lg as object),
   },
   sheetCompact: {

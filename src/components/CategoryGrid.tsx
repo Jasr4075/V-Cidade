@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
+import React, { useMemo, useRef, useState, useCallback } from 'react';
+import { View, Text, ScrollView, StyleSheet, Pressable, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { Category } from '@/types';
 import { useResponsive } from '@/hooks/useResponsive';
-import { GRID_ITEM_MIN_WIDTH, columnWidthPercent , MaterialCommunityIcons, getCategoryIcon, colors, radii, spacing, fontSize, fontWeight, lineHeight } from '@/theme';
+import { GRID_ITEM_MIN_WIDTH, columnWidthPercent , MaterialCommunityIcons, getCategoryIcon, getCategoryTone, colors, radii, spacing, fontSize, fontWeight, lineHeight, shadow } from '@/theme';
 
 interface CategoryGridProps {
   categories: Category[];
@@ -55,6 +55,15 @@ export const CategoryGrid = React.memo(
       />
     );
 
+    const [canScrollRight, setCanScrollRight] = useState(false);
+    const scrollRef = useRef<ScrollView>(null);
+
+    const updateScrollHint = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+      const hasMore = contentOffset.x + layoutMeasurement.width < contentSize.width - 4;
+      setCanScrollRight(hasMore);
+    }, []);
+
     if (mode === 'grid') {
       const widthPercent = columnWidthPercent(columns);
 
@@ -62,13 +71,11 @@ export const CategoryGrid = React.memo(
         <View
           style={styles.grid}
           accessibilityRole="list"
-          // Uma linha por vez de categories em Tela Leitor, como um conjunto.
           accessibilityLabel={`Categorias, ${columns} por linha`}
         >
           {active.map((category) =>
             renderTile(category, {
               width: widthPercent,
-              // O vão é padding do próprio item: o Yoga não entende `calc()`.
               paddingRight: spacing.sm,
             })
           )}
@@ -77,14 +84,25 @@ export const CategoryGrid = React.memo(
     }
 
     return (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-        accessibilityRole="list"
-      >
-        {active.map((category) => renderTile(category))}
-      </ScrollView>
+      <View style={styles.horizontalWrap}>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.row}
+          accessibilityRole="list"
+          onScroll={updateScrollHint}
+          scrollEventThrottle={16}
+          onContentSizeChange={() => setCanScrollRight(true)}
+        >
+          {active.map((category) => renderTile(category))}
+        </ScrollView>
+        {canScrollRight && (
+          <View style={styles.scrollHint} pointerEvents="none">
+            <MaterialCommunityIcons name="chevron-right" size={16} color={colors.textMuted} />
+          </View>
+        )}
+      </View>
     );
   }
 );
@@ -102,7 +120,7 @@ const CategoryTile = React.memo(function CategoryTile({
   onPress: () => void;
   style?: object;
 }) {
-  const fg = selected ? colors.primary : colors.textSecondary;
+  const tone = getCategoryTone(category.slug);
 
   return (
     <Pressable
@@ -114,26 +132,27 @@ const CategoryTile = React.memo(function CategoryTile({
       }
       style={({ pressed }: { pressed: boolean }) => [
         styles.tile,
+        { backgroundColor: selected ? tone.soft : colors.surfaceRaised },
         selected && styles.tileSelected,
-        pressed && styles.tilePressed,
+        pressed && !selected && styles.tilePressed,
         style,
       ]}
     >
-      <View style={[styles.iconWell, selected && styles.iconWellSelected]}>
+      <View style={[styles.iconWell, { backgroundColor: tone.soft }]}>
         <MaterialCommunityIcons
           name={getCategoryIcon(category.slug)}
-          size={26}
-          color={fg}
+          size={24}
+          color={tone.fg}
         />
       </View>
       <Text
         numberOfLines={2}
-        style={[styles.label, { color: selected ? colors.primary : colors.textSecondary }]}
+        style={[styles.label, { color: selected ? tone.fg : colors.textSecondary }]}
       >
         {category.label}
       </Text>
       {selected ? (
-        <View style={styles.checkBadge}>
+        <View style={[styles.checkBadge, { backgroundColor: tone.base }]}>
           <MaterialCommunityIcons name="check" size={12} color={colors.onPrimary} />
         </View>
       ) : null}
@@ -155,37 +174,47 @@ const styles = StyleSheet.create({
     rowGap: spacing.sm,
   },
   tile: {
-    // Largura só no modo de rolagem horizontal (alvo de toque previsível).
-    // No grid a largura vem do item pai, proporcional à contagem de colunas.
     width: 92,
     minHeight: 96,
     alignItems: 'center',
     gap: spacing.sm,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
+    borderRadius: radii.tile,
+    backgroundColor: colors.surfaceRaised,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadow.sm,
   },
   tileSelected: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
     borderWidth: 2,
+    backgroundColor: colors.primarySoft,
   },
   tilePressed: {
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.surfaceHighlight,
+  },
+  horizontalWrap: {
+    position: 'relative',
+  },
+  scrollHint: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(254, 250, 243, 0.92)',
   },
   iconWell: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.lg,
+    width: 52,
+    height: 52,
+    // Raio menor que o do tile: o poço do ícone recua e o conjunto continua
+    // legível como um bloco só.
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceMuted,
-  },
-  iconWellSelected: {
-    backgroundColor: colors.surface,
   },
   label: {
     fontSize: fontSize.caption,

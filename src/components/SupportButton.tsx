@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
-import { MaterialCommunityIcons, ICONS, colors, radii, spacing, fontSize, fontWeight, HIT_SIZE } from '@/theme';
+import { MaterialCommunityIcons, ICONS, colors, radii, spacing, fontSize, fontWeight, shadow, HIT_SIZE } from '@/theme';
 interface SupportButtonProps {
   supported: boolean;
   count: number;
@@ -86,9 +86,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.base,
     borderRadius: radii.lg,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
+    ...shadow.md,
   },
   containerSupported: {
     borderColor: colors.successBorder,

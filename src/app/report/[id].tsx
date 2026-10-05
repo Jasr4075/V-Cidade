@@ -40,6 +40,7 @@ import {
   ICONS,
   UPDATE_STATUS_ICONS,
   getCategoryIcon,
+  getCategoryTone,
   type IconName,
   colors,
   radii,
@@ -224,6 +225,9 @@ export default function ReportDetailScreen() {
 
   const supports = report.supports_count || 0;
   const categoryLabel = report.category?.label || report.category_id;
+  // Matiz da categoria: o detalhe precisa repetir a cor que o usuário já viu
+  // no card, senão a identidade se quebra ao navegar.
+  const categoryTone = getCategoryTone(report.category?.slug);
   const coordinates = report.location
     ? `${report.location.coordinates[1].toFixed(6)}, ${report.location.coordinates[0].toFixed(6)}`
     : "Localização indisponível";
@@ -232,11 +236,11 @@ export default function ReportDetailScreen() {
     <>
       <View style={styles.section}>
         <View style={styles.headlineRow}>
-          <View style={styles.categoryIcon}>
+          <View style={[styles.categoryIcon, { backgroundColor: categoryTone.soft }]}>
             <MaterialCommunityIcons
               name={getCategoryIcon(report.category?.slug)}
               size={20}
-              color={colors.primary}
+              color={categoryTone.fg}
             />
           </View>
           <Text style={styles.categoryName} numberOfLines={1}>
@@ -752,12 +756,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   categoryIcon: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: radii.sm,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primarySoft,
   },
   categoryName: {
     flex: 1,

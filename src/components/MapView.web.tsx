@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Report } from '@/types';
 import { formatRelativeTime } from '@/utils';
-import { getStatusPalette, MaterialCommunityIcons, ICONS, getCategoryIcon, STATUS_ICONS, colors, radii, spacing, fontSize, fontWeight, lineHeight, HIT_SIZE } from '@/theme';
+import { getStatusPalette, MaterialCommunityIcons, ICONS, getCategoryIcon, STATUS_ICONS, colors, radii, spacing, fontSize, fontWeight, lineHeight, shadow, HIT_SIZE } from '@/theme';
 import { GRID_ITEM_MIN_WIDTH, columnWidthPercent } from '@/theme/breakpoints';
 import { useResponsive } from '@/hooks/useResponsive';
 import { STATUS_LABELS } from '@/constants';
@@ -267,9 +267,10 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.sm,
     borderRadius: radii.md,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
+    ...shadow.sm,
   },
   cardSelected: {
     borderColor: colors.primary,

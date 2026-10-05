@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { ReportStatus } from '@/types';
-import { getStatusPalette, colors, radii, shadow, fontWeight, palette } from '@/theme';
+import { getStatusPalette, colors, radii, shadow, fontWeight } from '@/theme';
 interface MapMarkerProps {
   status: ReportStatus;
   count?: number;
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   outer: {
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: palette.gray900,
+    shadowColor: '#1A1610',
     ...(shadow.md as object),
   },
   dot: {},

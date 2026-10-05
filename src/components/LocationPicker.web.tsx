@@ -65,6 +65,7 @@ export const LocationPicker = ({
   const latValid = selectedLat !== null && selectedLat >= -90 && selectedLat <= 90;
   const lngValid = selectedLng !== null && selectedLng >= -180 && selectedLng <= 180;
   const hasSelection = latValid && lngValid;
+  const [isOffCenter] = useState<boolean>(false); // hint visual reservado para futuras melhorias
 
   const handleUseCurrentLocation = useCallback(async () => {
     setLoading(true);
@@ -500,5 +501,26 @@ const styles = StyleSheet.create({
   },
   ctaTextDisabled: {
     color: colors.textDisabled,
+  },
+  centerFab: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    ...shadow.md,
+  },
+  centerFabPressed: {
+    backgroundColor: colors.primarySoft,
+  },
+  centerFabText: {
+    fontSize: fontSize.caption,
+    fontWeight: fontWeight.semibold,
+    color: colors.primary,
   },
 });

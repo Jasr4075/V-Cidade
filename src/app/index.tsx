@@ -5,7 +5,9 @@ import {
   ScrollView,
   StyleSheet,
   RefreshControl,
+  Platform,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useCategories, useAnonymousId, useNearbyReports } from '@/hooks/useReports';
 import { useLocation } from '@/hooks/useLocation';
@@ -19,7 +21,7 @@ import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/Button';
 import { DEFAULT_MAP_REGION } from '@/constants';
 import { GRID_ITEM_MIN_WIDTH, columnWidthPercent } from '@/theme';
-import { MaterialCommunityIcons, ICONS, type IconName, colors, palette, radii, spacing, fontSize, fontWeight, lineHeight } from '@/theme';
+import { MaterialCommunityIcons, ICONS, type IconName, colors, radii, spacing, fontSize, fontWeight, lineHeight, shadow } from '@/theme';
 
 export default function HomeScreen() {
   const { loading: anonLoading } = useAnonymousId();
@@ -40,6 +42,25 @@ export default function HomeScreen() {
   const [mapRegion, setMapRegion] = useState(DEFAULT_MAP_REGION);
   const [showMap, setShowMap] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const VIEW_MODE_KEY = 'vcidade.viewMode';
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const saved = await AsyncStorage.getItem(VIEW_MODE_KEY);
+        if (saved === 'map') setShowMap(true);
+        if (saved === 'list') setShowMap(false);
+      } catch {}
+    })();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        await AsyncStorage.setItem(VIEW_MODE_KEY, showMap ? 'map' : 'list');
+      } catch {}
+    })();
+  }, [showMap]);
 
   const responsive = useResponsive();
 
@@ -183,15 +204,25 @@ export default function HomeScreen() {
 
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title} accessibilityRole="header">
-            vCidade
-          </Text>
+          {/* Marca: o selo carrega a identidade do app e ancora o topo da tela. */}
+          <View style={styles.brandRow}>
+            <View style={styles.brandMark}>
+              <MaterialCommunityIcons
+                name="map-marker-radius-outline"
+                size={18}
+                color={colors.onPrimary}
+              />
+            </View>
+            <Text style={styles.title} accessibilityRole="header">
+              vCidade
+            </Text>
+          </View>
           <Text style={styles.subtitle}>
             Acompanhe e relate problemas da sua cidade, sem precisar criar conta.
           </Text>
         </View>
         <View style={styles.headerBadge}>
-          <MaterialCommunityIcons name={ICONS.inbox} size={16} color={colors.primary} />
+          <MaterialCommunityIcons name={ICONS.inbox} size={16} color={colors.accent} />
           <Text style={styles.headerBadgeText}>Anônimo</Text>
         </View>
       </View>
@@ -202,6 +233,16 @@ export default function HomeScreen() {
           responsive.isLarge && styles.heroRow,
         ]}
       >
+        {/*
+          Elemento de assinatura: um arco de "raio" no canto, discretíssimo.
+          É a marca do app aparecendo onde o usuário sempre entra, e em quase
+          nenhum outro lugar — decisão deliberada para não virar decoração
+          espalhada.
+        */}
+        <View style={styles.heroTexture} pointerEvents="none" />
+      <View style={styles.heroGlow} pointerEvents="none" />
+      <View style={styles.heroGlowSecondary} pointerEvents="none" />
+
         <View style={[styles.heroText, responsive.isLarge && styles.heroTextRow]}>
           <View style={styles.heroHeading}>
             <MaterialCommunityIcons
@@ -222,7 +263,7 @@ export default function HomeScreen() {
           title="Registrar problema"
           icon={ICONS.plus}
           onPress={handleStartReport}
-          variant="primary"
+          variant="inverse"
           size="large"
           style={responsive.isLarge ? styles.heroButtonRow : styles.heroButton}
           accessibilityHint="Abre o formulário para registrar um novo problema"
@@ -270,12 +311,13 @@ export default function HomeScreen() {
 
   return (
     <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
+      style={styles.scrollContainer}
       contentContainerStyle={{
         paddingTop: responsive.topInset + spacing.sm,
         paddingBottom: responsive.bottomInset + spacing.xxl,
+        backgroundColor: colors.background,
       }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
     >
       {listHeader}
 
@@ -404,6 +446,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scrollContainer: {
+    backgroundColor: colors.background,
+  },
 
   locationNotice: {
     flexDirection: 'row',
@@ -412,9 +457,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     padding: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: colors.infoSoft,
+    backgroundColor: colors.surfaceHighlight,
     borderWidth: 1,
     borderColor: colors.infoBorder,
+    ...shadow.sm,
   },
   locationNoticeText: {
     flex: 1,
@@ -434,10 +480,25 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  brandMark: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    ...shadow.brand,
+  },
   title: {
     fontSize: fontSize.display,
     fontWeight: fontWeight.bold,
     color: colors.text,
+    letterSpacing: -0.5,
     lineHeight: fontSize.display * lineHeight.tight,
   },
   subtitle: {
@@ -453,24 +514,61 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
     borderRadius: radii.pill,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: colors.primaryBorder,
+    borderColor: colors.accentBorder,
+    ...shadow.sm,
   },
   headerBadgeText: {
     fontSize: fontSize.caption,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.accent,
   },
 
   hero: {
     padding: spacing.lg,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     backgroundColor: colors.primary,
+    ...Platform.select({
+      web: {
+        backgroundImage:
+          'linear-gradient(135deg, #0A524A 0%, #0F6B5D 58%, #1A7F73 100%)',
+      },
+      default: {},
+    }),
     gap: spacing.md,
+    overflow: 'hidden',
+    ...shadow.lg,
   },
   // Em telas grandes o texto ocupa o espaço e o botão vira um alvo à direita,
   // em vez de uma barra gigante ocupando a linha inteira.
+  heroGlow: {
+    position: 'absolute',
+    right: -70,
+    top: -90,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: colors.glowPrimary,
+  },
+  heroGlowSecondary: {
+    position: 'absolute',
+    left: -120,
+    bottom: -120,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  heroTexture: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: radii.xl,
+    backgroundColor: colors.texture,
+  },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -495,7 +593,9 @@ const styles = StyleSheet.create({
   },
   heroSubtitle: {
     fontSize: fontSize.small,
-    color: palette.blue100,
+    // Branco a 85% sobre o verde-escuro: hierarquia dentro do próprio bloco,
+    // sem introduzir uma cor nova na paleta.
+    color: 'rgba(255, 255, 255, 0.86)',
     lineHeight: fontSize.small * lineHeight.snug,
   },
   heroButton: {
@@ -545,13 +645,16 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     padding: spacing.xxs,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   toggleButton: {
     paddingHorizontal: spacing.md,
   },
   toggleButtonActive: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
+    ...shadow.sm,
   },
 
   splitView: {
@@ -575,7 +678,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
+    ...shadow.md,
   },
   map: {
     flex: 1,

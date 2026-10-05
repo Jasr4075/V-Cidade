@@ -6,7 +6,6 @@ import {
   TextInput,
   Pressable,
   ScrollView,
-  useWindowDimensions,
   KeyboardAvoidingView,
   Platform,
   Alert,
@@ -16,6 +15,8 @@ import { usePageContainer, useResponsive } from '@/hooks/useResponsive';
 import { useCreateReport, useCheckDuplicates, useAnonymousId } from '@/hooks/useReports';
 import { PhotoPreview } from '@/components/PhotoPreview';
 import { Button } from '@/components/Button';
+import { WizardProgress } from '@/components/WizardProgress';
+import { ConfirmationModal } from '@/components/ConfirmationModal';
 import { uploadPhoto } from '@/services/storage/storage';
 import { MAX_DESCRIPTION_LENGTH } from '@/constants';
 import { validateDescription } from '@/utils';
@@ -83,19 +84,31 @@ export default function NewReportDescriptionScreen() {
 
     if (photoUris.length > 0) {
       setUploadingPhotos(true);
-      const results = await Promise.allSettled(
+      const settled = await Promise.allSettled(
         photoUris.map((photo) => uploadPhoto(photo.uri, report.id))
       );
       setUploadingPhotos(false);
 
-      const failed = results.filter((result) => result.status === 'rejected').length;
-      if (failed > 0) {
+      const failures = settled.filter(
+        (result): result is PromiseRejectedResult => result.status === 'rejected'
+      );
+
+      if (failures.length > 0) {
         // O relato já foi salvo: avisar e seguir é melhor que travar o fluxo.
+        // O motivo entra na mensagem porque, sem ele, qualquer falha de rede,
+        // de permissão ou de validação aparece com a mesma frase genérica.
+        const reason = failures[0].reason;
+        const detail = reason instanceof Error ? reason.message : String(reason);
+
+        if (__DEV__) {
+          console.warn('[upload] falhas no envio de fotos:', failures.map((f) => f.reason));
+        }
+
         Alert.alert(
           'Registro salvo',
-          `${failed} de ${photoUris.length} ${
+          `${failures.length} de ${photoUris.length} ${
             photoUris.length === 1 ? 'foto não pôde ser enviada' : 'fotos não puderam ser enviadas'
-          }. O problema foi registrado mesmo assim.`
+          } (${detail}). O problema foi registrado mesmo assim.`
         );
       }
     }
@@ -131,6 +144,25 @@ export default function NewReportDescriptionScreen() {
     await submit();
   }, [description, checkedDuplicates, check, category, coords, submit]);
 
+  const [showDiscard, setShowDiscard] = useState(false);
+
+  const handleBack = useCallback(() => {
+    const hasDraft = description.trim().length > 0 || photoUris.length > 0;
+    const busy = createLoading || duplicateLoading || uploadingPhotos;
+    if (hasDraft && !busy) {
+      setShowDiscard(true);
+      return;
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, [description, photoUris, createLoading, duplicateLoading, uploadingPhotos]);
+
+  const confirmDiscard = useCallback(() => {
+    setShowDiscard(false);
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, []);
+
   if (anonLoading) {
     return (
       <View style={styles.loading}>
@@ -142,6 +174,7 @@ export default function NewReportDescriptionScreen() {
 
   const busy = createLoading || duplicateLoading || uploadingPhotos;
   const duplicatesPending = showDuplicates && !checkedDuplicates;
+  // const hasDraftCurrent = description.trim().length > 0 || photoUris.length > 0;
 
   return (
     <KeyboardAvoidingView
@@ -159,7 +192,7 @@ export default function NewReportDescriptionScreen() {
       >
         <View style={styles.header}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={handleBack}
             accessibilityRole="button"
             accessibilityLabel="Voltar"
             style={({ pressed }: { pressed: boolean }) => [
@@ -172,6 +205,7 @@ export default function NewReportDescriptionScreen() {
 
           <View style={styles.headerText}>
             <Text style={styles.step}>ETAPA 4 DE 4</Text>
+            <WizardProgress total={4} current={4} />
             <Text style={styles.title} accessibilityRole="header">
               Descreva o problema
             </Text>
@@ -333,6 +367,17 @@ export default function NewReportDescriptionScreen() {
           accessibilityHint="Salva o seu relato no Mapa da Cidade"
         />
       </View>
+      <ConfirmationModal
+        visible={showDiscard}
+        title="Descartar rascunho?"
+        message="Você preencheu parte da descrição. Se voltar, essas informações serão perdidas."
+        confirmLabel="Descartar"
+        cancelLabel="Continuar editando"
+        variant="danger"
+        icon={ICONS.alertTriangle}
+        onConfirm={confirmDiscard}
+        onCancel={() => setShowDiscard(false)}
+      />
     </KeyboardAvoidingView>
   );
 }

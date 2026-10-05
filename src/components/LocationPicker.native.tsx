@@ -64,6 +64,7 @@ export const LocationPicker = ({
   const [address, setAddress] = useState('');
   const [resolving, setResolving] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [isOffCenter, setIsOffCenter] = useState(false);
   const { mapFailed, handleMapReady } = useMapReady();
 
   const reportSelection = useCallback(
@@ -84,12 +85,40 @@ export const LocationPicker = ({
     }
   }, [initialLocation]);
 
+  const handleRegionChangeComplete = useCallback(
+    (r: any) => {
+      setRegion(r);
+      if (selected) {
+        const latDiff = Math.abs(r.latitude - selected.latitude);
+        const lngDiff = Math.abs(r.longitude - selected.longitude);
+        const threshold = r.latitudeDelta * 0.15;
+        setIsOffCenter(latDiff > threshold || lngDiff > threshold);
+      } else {
+        setIsOffCenter(false);
+      }
+    },
+    [selected]
+  );
+
+  const centerOnPin = useCallback(() => {
+    if (!selected || !mapRef.current) return;
+    const nextRegion = {
+      latitude: selected.latitude,
+      longitude: selected.longitude,
+      latitudeDelta: region.latitudeDelta,
+      longitudeDelta: region.longitudeDelta,
+    };
+    mapRef.current.animateToRegion(nextRegion, 250);
+    setIsOffCenter(false);
+  }, [selected, region]);
+
   const handleMapPress = useCallback(
     (event: { nativeEvent: { coordinate: Coordinates } }) => {
       const { latitude, longitude } = event.nativeEvent.coordinate;
       const next = { latitude, longitude };
       setSelected(next);
       void reportSelection(next);
+      setIsOffCenter(false);
     },
     [reportSelection]
   );
@@ -191,6 +220,7 @@ export const LocationPicker = ({
           onMapReady={handleMapReady}
           loadingEnabled
           onRegionChange={setRegion}
+          onRegionChangeComplete={handleRegionChangeComplete}
           onPress={handleMapPress}
           showsUserLocation
           rotateEnabled={false}
@@ -222,6 +252,21 @@ export const LocationPicker = ({
               Use “Usar minha localização atual” ou toque no mapa para marcar o ponto.
             </Text>
           </View>
+        ) : null}
+
+        {selected && isOffCenter ? (
+          <Pressable
+            onPress={centerOnPin}
+            accessibilityRole="button"
+            accessibilityLabel="Centralizar no ponto selecionado"
+            style={({ pressed }: { pressed: boolean }) => [
+              styles.centerFab,
+              pressed && styles.centerFabPressed,
+            ]}
+          >
+            <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colors.primary} />
+            <Text style={styles.centerFabText}>Centralizar</Text>
+          </Pressable>
         ) : null}
       </View>
 
@@ -487,5 +532,28 @@ const styles = StyleSheet.create({
   },
   ctaTextDisabled: {
     color: colors.textDisabled,
+  },
+  centerFab: {
+    position: 'absolute',
+    bottom: spacing.md,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    ...shadow.md,
+  },
+  centerFabPressed: {
+    backgroundColor: colors.primarySoft,
+  },
+  centerFabText: {
+    fontSize: fontSize.caption,
+    fontWeight: fontWeight.semibold,
+    color: colors.primary,
   },
 });

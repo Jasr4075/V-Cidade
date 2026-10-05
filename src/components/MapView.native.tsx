@@ -4,7 +4,7 @@ import MapView, { Marker, Region, PROVIDER_GOOGLE } from 'react-native-maps';
 import { Report } from '@/types';
 import { useMapReady } from '@/hooks/useMapReady';
 import { MapMarker } from './MapMarker';
-import { MaterialCommunityIcons, ICONS, colors, radii, spacing, fontSize, fontWeight, shadow, palette } from '@/theme';
+import { MaterialCommunityIcons, ICONS, colors, radii, spacing, fontSize, fontWeight, shadow } from '@/theme';
 
 /**
  * No Android o Google Maps é o único provider e não exige provider explícito,
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.primaryBorder,
-    shadowColor: palette.gray900,
+    shadowColor: '#2A2118',
     ...(shadow.md as object),
   },
   filterBadgeText: {

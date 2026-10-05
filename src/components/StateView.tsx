@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, ViewStyle } from 'react-native';
-import { colors, spacing, fontSize, fontWeight, lineHeight, layout } from '@/theme';
+import { colors, radii, spacing, fontSize, fontWeight, lineHeight, layout, shadow } from '@/theme';
 import { Button } from './Button';
 import { MaterialCommunityIcons, type IconName } from '@/theme/icons';
 
@@ -38,17 +38,39 @@ export const StateView = ({
   const isLoading = variant === 'loading';
   const accent =
     variant === 'error' ? colors.danger : variant === 'info' ? colors.info : colors.textSecondary;
+  // Fundo correspondente ao estado, para a placa carregar o mesmo tom do ícone.
+  const toneBg =
+    variant === 'error'
+      ? colors.dangerSoft
+      : variant === 'info'
+        ? colors.infoSoft
+        : colors.surfaceHighlight;
 
   const fallbackIcon: IconName =
     variant === 'error' ? 'alert-circle-outline' : variant === 'info' ? 'information-outline' : 'map-search-outline';
 
   return (
     <View style={[styles.container, compact && styles.compact, style]}>
-      <View style={styles.iconWell}>
+      {/*
+        Cada estado tem sua própria "cor de fundo": o ícone deixa de flutuar
+        sobre a página e vira uma placa. É o que faz erro e vazio serem
+        reconhecidos antes de qualquer leitura — forma + cor, não só cor.
+      */}
+      <View
+        style={[
+          styles.iconWell,
+          compact && styles.iconWellCompact,
+          { backgroundColor: toneBg, borderColor: colors.border },
+        ]}
+      >
         {isLoading ? (
           <ActivityIndicator size="large" color={colors.primary} />
         ) : (
-          <MaterialCommunityIcons name={icon ?? fallbackIcon} size={compact ? 26 : 34} color={accent} />
+          <MaterialCommunityIcons
+            name={icon ?? fallbackIcon}
+            size={compact ? 24 : 32}
+            color={accent}
+          />
         )}
       </View>
 
@@ -95,6 +117,18 @@ const styles = StyleSheet.create({
   },
   iconWell: {
     marginBottom: spacing.base,
+    width: 76,
+    height: 76,
+    borderRadius: radii.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    ...shadow.sm,
+  },
+  iconWellCompact: {
+    width: 56,
+    height: 56,
+    borderRadius: radii.lg,
   },
   title: {
     fontSize: fontSize.title,

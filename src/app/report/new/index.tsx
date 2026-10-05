@@ -6,9 +6,10 @@ import { usePageContainer, useResponsive } from '@/hooks/useResponsive';
 import { Category } from '@/types';
 import { CategoryGrid } from '@/components/CategoryGrid';
 import { Button } from '@/components/Button';
+import { WizardProgress } from '@/components/WizardProgress';
 import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
-import { MaterialCommunityIcons, getCategoryIcon, colors, radii, spacing, fontSize, fontWeight, lineHeight, HIT_SIZE } from '@/theme';
+import { MaterialCommunityIcons, getCategoryIcon, getCategoryTone, colors, radii, spacing, fontSize, fontWeight, lineHeight, shadow, HIT_SIZE } from '@/theme';
 const CATEGORY_EXAMPLES: Record<string, string> = {
   buraco: 'Buraco grande na rua',
   iluminacao: 'Poste sem luz ou queimado',
@@ -28,6 +29,10 @@ export default function NewReportCategoryScreen() {
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const responsive = useResponsive();
   const pageContainer = usePageContainer();
+
+  // A categoria escolhida carrega o próprio matiz para o cartão de
+  // confirmação — o usuário confirma visualmente o que escolheu.
+  const selectedTone = getCategoryTone(selectedCategory?.slug);
 
   useEffect(() => {
     if (!categoryId) return;
@@ -77,6 +82,7 @@ export default function NewReportCategoryScreen() {
         <Text style={styles.step} accessibilityLabel={`Etapa 1 de 4`}>
           ETAPA 1 DE 4
         </Text>
+        <WizardProgress total={4} current={1} />
         <Text style={styles.title} accessibilityRole="header">
           Que tipo de problema é?
         </Text>
@@ -88,11 +94,11 @@ export default function NewReportCategoryScreen() {
       {selectedCategory ? (
         <View style={styles.selectedSection}>
           <View style={styles.selectedCard}>
-            <View style={styles.selectedIconWell}>
+            <View style={[styles.selectedIconWell, { backgroundColor: selectedTone.soft }]}>
               <MaterialCommunityIcons
                 name={getCategoryIcon(selectedCategory.slug)}
                 size={28}
-                color={colors.primary}
+                color={selectedTone.fg}
               />
             </View>
             <View style={styles.selectedInfo}>
@@ -183,18 +189,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.base,
-    borderRadius: radii.lg,
-    backgroundColor: colors.primarySoft,
-    borderWidth: 2,
+    borderRadius: radii.tile,
+    backgroundColor: colors.surfaceHighlight,
+    borderWidth: 1,
     borderColor: colors.primaryBorder,
+    ...shadow.sm,
   },
   selectedIconWell: {
     width: 56,
     height: 56,
-    borderRadius: radii.lg,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
   },
   selectedInfo: {
     flex: 1,

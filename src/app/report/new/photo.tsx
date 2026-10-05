@@ -12,6 +12,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { MAX_PHOTOS_PER_REPORT } from '@/constants';
 import { PhotoPreview } from '@/components/PhotoPreview';
 import { Button } from '@/components/Button';
+import { WizardProgress } from '@/components/WizardProgress';
+import { ConfirmationModal } from '@/components/ConfirmationModal';
 import { MaterialCommunityIcons, ICONS, colors, radii, spacing, fontSize, fontWeight, lineHeight } from '@/theme';
 export default function NewReportPhotoScreen() {
   const {
@@ -31,6 +33,23 @@ export default function NewReportPhotoScreen() {
   const pageContainer = usePageContainer();
 
   const atLimit = photos.length >= MAX_PHOTOS_PER_REPORT;
+  const [showDiscard, setShowDiscard] = useState(false);
+  const hasDraft = photos.length > 0;
+
+  const handleBack = useCallback(() => {
+    if (hasDraft) {
+      setShowDiscard(true);
+      return;
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, [hasDraft]);
+
+  const confirmDiscard = useCallback(() => {
+    setShowDiscard(false);
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, []);
 
   const addAsset = useCallback((asset?: ImagePicker.ImagePickerAsset) => {
     if (asset?.uri) setPhotos((prev) => [...prev, { uri: asset.uri }]);
@@ -107,7 +126,7 @@ export default function NewReportPhotoScreen() {
       >
         <View style={styles.header}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={handleBack}
             accessibilityRole="button"
             accessibilityLabel="Voltar"
             style={({ pressed }: { pressed: boolean }) => [
@@ -120,6 +139,7 @@ export default function NewReportPhotoScreen() {
 
           <View style={styles.headerText}>
             <Text style={styles.step}>ETAPA 3 DE 4</Text>
+            <WizardProgress total={4} current={3} />
             <Text style={styles.title} accessibilityRole="header">
               Adicione fotos
             </Text>
@@ -208,6 +228,18 @@ export default function NewReportPhotoScreen() {
           accessibilityHint="Vai para a última etapa do registro"
         />
       </View>
+
+      <ConfirmationModal
+        visible={showDiscard}
+        title="Descartar alterações?"
+        message="Você tem fotos selecionadas. Se voltar, elas serão perdidas."
+        confirmLabel="Descartar"
+        cancelLabel="Continuar editando"
+        variant="danger"
+        icon={ICONS.alertTriangle}
+        onConfirm={confirmDiscard}
+        onCancel={() => setShowDiscard(false)}
+      />
     </View>
   );
 }

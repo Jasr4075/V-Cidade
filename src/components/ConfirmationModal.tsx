@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, Modal, ScrollView, Platform } from 'react-native';
 import { useResponsive } from '@/hooks/useResponsive';
-import { MaterialCommunityIcons, ICONS, type IconName, colors, palette, radii, shadow, spacing, fontSize, fontWeight, HIT_SIZE } from '@/theme';
+import { MaterialCommunityIcons, ICONS, type IconName, colors, radii, shadow, spacing, fontSize, fontWeight, HIT_SIZE } from '@/theme';
 import { Button } from './Button';
 
 interface ConfirmationModalProps {
@@ -131,9 +131,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.lg,
     borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-        ...Platform.select({
-      web: { boxShadow: "0 10px 30px rgba(0,0,0,0.25)" },
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...Platform.select({
+      web: { boxShadow: "0 14px 40px rgba(26, 22, 16, 0.22)" },
       default: shadow.lg as object,
     }),
   },

@@ -9,10 +9,10 @@ import {
   ActivityIndicator,
   View,
 } from 'react-native';
-import { colors, radii, spacing, fontSize, fontWeight, HIT_SIZE } from '@/theme';
+import { colors, radii, spacing, fontSize, fontWeight, HIT_SIZE, shadow } from '@/theme';
 import { MaterialCommunityIcons, type IconName } from '@/theme/icons';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'inverse' | 'secondary' | 'outline' | 'ghost' | 'danger';
 export type ButtonSize = 'small' | 'medium' | 'large';
 
 interface ButtonProps {
@@ -44,11 +44,22 @@ const variants: Record<ButtonVariant, VariantSpec> = {
     border: 'transparent',
     pressed: colors.primaryPressed,
   },
+  /**
+   * Para ações sobre superfície de cor (o hero verde). Fica branco e ganha
+   * sombra: invertê-lo mantém o botão como o alvo mais claro da tela, que é o
+   * que a hierarquia pede, em vez de sumir dentro do fundo verde.
+   */
+  inverse: {
+    bg: '#FFFFFF',
+    fg: colors.primaryPressed,
+    border: 'transparent',
+    pressed: '#E8F3F1',
+  },
   secondary: {
     bg: colors.primarySoft,
     fg: colors.primary,
     border: colors.primaryBorder,
-    pressed: colors.primaryBorder,
+    pressed: colors.surfaceHighlight,
   },
   outline: {
     bg: colors.surface,
@@ -115,6 +126,9 @@ export const Button = React.forwardRef<View, ButtonProps>(
             paddingHorizontal: s.paddingHorizontal,
           },
           v.border !== 'transparent' && styles.bordered,
+          // A ação primária é o elemento mais importante da tela: ganha sombra
+          // para se destacar das superfícies de papel.
+          variant === 'primary' && styles.elevated,
           fullWidth && styles.fullWidth,
           inactive && styles.inactive,
           style,
@@ -154,10 +168,13 @@ Button.displayName = 'Button';
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
+  },
+  elevated: {
+    ...shadow.brand,
   },
   bordered: {
     borderWidth: 1.5,

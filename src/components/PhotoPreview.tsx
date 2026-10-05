@@ -70,6 +70,8 @@ const styles = StyleSheet.create({
   photo: {
     borderRadius: radii.md,
     backgroundColor: colors.surfaceSunken,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   remove: {
     position: 'absolute',
