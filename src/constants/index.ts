@@ -129,9 +129,10 @@ export const RELATION_TYPE_LABELS: Record<string, string> = {
 
 export const RESOLUTION_CONFIRMATION_THRESHOLD = 3;
 
+// Cidade-alvo do vCidade: Chapecó/SC.
 export const DEFAULT_MAP_REGION = {
-  latitude: -23.5505,
-  longitude: -46.6333,
+  latitude: -27.1004,
+  longitude: -52.6152,
   latitudeDelta: 0.05,
   longitudeDelta: 0.05,
 };

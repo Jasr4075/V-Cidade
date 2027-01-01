@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Platform, View, Text, StyleSheet } from 'react-native';
 import MapView, { Marker, Region, PROVIDER_GOOGLE } from 'react-native-maps';
 import { Report } from '@/types';
+import type { ExternalReport } from '@/types/cadernoCidade';
 import { useMapReady } from '@/hooks/useMapReady';
 import { MapMarker } from './MapMarker';
 import { MaterialCommunityIcons, ICONS, colors, radii, spacing, fontSize, fontWeight, shadow } from '@/theme';
@@ -33,6 +34,9 @@ interface MapViewProps {
   categoryFilterLabel?: string;
   showUserLocation?: boolean;
   userLocation?: { latitude: number; longitude: number } | null;
+  /** Relatos externos (Caderno da Cidade), somente leitura. */
+  externalReports?: ExternalReport[];
+  onPressExternalMarker?: (report: ExternalReport) => void;
   style?: object;
 }
 
@@ -47,6 +51,8 @@ export const MapViewComponent = React.memo(
     categoryFilterLabel,
     showUserLocation = true,
     userLocation,
+    externalReports = [],
+    onPressExternalMarker,
     style,
   }: MapViewProps) => {
     const filteredReports = useMemo(
@@ -88,6 +94,19 @@ export const MapViewComponent = React.memo(
             </Marker>
           ) : null}
 
+          {externalReports.map((report) => (
+            <Marker
+              key={`external-${report.id}`}
+              coordinate={{ latitude: report.latitude, longitude: report.longitude }}
+              onPress={() => onPressExternalMarker?.(report)}
+              tracksViewChanges={false}
+            >
+              <View style={styles.externalMarker}>
+                <MaterialCommunityIcons name={ICONS.layers} size={16} color={colors.accent} />
+              </View>
+            </Marker>
+          ))}
+
           {groups.map((group) => {
             const groupSelected = group.reports.some((r) => r.id === selectedReportId);
             return (
@@ -113,6 +132,16 @@ export const MapViewComponent = React.memo(
             <Text style={styles.mapFailedTitle}>O mapa não carregou</Text>
             <Text style={styles.mapFailedText}>
               Sem internet ou sem acesso ao Google Maps. Os avisos ainda estão listados abaixo.
+            </Text>
+          </View>
+        ) : null}
+
+        {externalReports.length > 0 ? (
+          <View style={styles.externalBadge} pointerEvents="none">
+            <MaterialCommunityIcons name={ICONS.layers} size={14} color={colors.accent} />
+            <Text style={styles.externalBadgeText}>
+              {externalReports.length}{' '}
+              {externalReports.length === 1 ? 'relato' : 'relatos'} do Caderno da Cidade
             </Text>
           </View>
         ) : null}
@@ -191,6 +220,38 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: radii.pill,
     backgroundColor: colors.surface,
+  },
+  // Pino externo: quadrado arredondado ocre com ícone de camadas — forma e
+  // cor diferentes dos pinos redondos próprios, para nunca confundir a fonte.
+  externalMarker: {
+    width: 30,
+    height: 30,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentSoft,
+    borderWidth: 2,
+    borderColor: colors.accent,
+    shadowColor: '#1A1610',
+    ...(shadow.md as object),
+  },
+  externalBadge: {
+    position: 'absolute',
+    bottom: spacing.md,
+    right: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.accentBorder,
+  },
+  externalBadgeText: {
+    fontSize: fontSize.caption,
+    color: colors.textSecondary,
   },
   filterBadge: {
     position: 'absolute',

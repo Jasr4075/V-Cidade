@@ -186,7 +186,7 @@ policies de RLS decidirem propriedade de uma linha — ver
 
 ## 🧪 Dados de Demonstração
 
-O seed inclui 10 categorias e 18 ocorrências distribuídas em São Paulo:
+O seed inclui 10 categorias e 18 ocorrências distribuídas em Chapecó/SC:
 - 12 ativas, 2 em melhoria, 4 resolvidas
 - Várias categorias
 
@@ -213,6 +213,24 @@ psql $DATABASE_URL -f supabase/migrations/nova_migration.sql
 3. Commit: `git commit -m 'feat: nova funcionalidade'`
 4. Push: `git push origin feature/nova-funcionalidade`
 5. Abra Pull Request
+
+## 🏙️ Dados abertos de Chapecó (Caderno da Cidade)
+
+A cidade-alvo do vCidade é **Chapecó/SC**. A home integra, somente para
+leitura, os dados abertos do [Caderno da Cidade](https://cadernodacidade.com.br/dados-abertos)
+(API gratuita, sem chave):
+
+- Card **"Chapecó em números"**: população, gasto por morador e as maiores
+  áreas do orçamento municipal, com fonte e ano.
+- **Camada de relatos de moradores** no mapa, com pinos diferenciados dos
+  relatos próprios. São dados externos: não são gravados no Supabase.
+- **Cruzamento categoria → orçamento**: o detalhe de um relato externo mostra
+  quanto a cidade empenhou na função orçamentária correspondente.
+
+Os dados são cacheados localmente (AsyncStorage) e, se a API falhar, o app
+continua funcionando sem o card/camada. Licença CC BY 4.0 na compilação
+(camadas geográficas sob ODbL) — a atribuição "Fonte: Caderno da Cidade,
+com dados de [fonte]" aparece na interface.
 
 ## 📄 Licença
 
