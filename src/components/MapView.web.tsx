@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Report } from '@/types';
+import type { ExternalReport } from '@/types/cadernoCidade';
 import { formatRelativeTime } from '@/utils';
 import { getStatusPalette, MaterialCommunityIcons, ICONS, getCategoryIcon, STATUS_ICONS, colors, radii, spacing, fontSize, fontWeight, lineHeight, shadow, HIT_SIZE } from '@/theme';
 import { GRID_ITEM_MIN_WIDTH, columnWidthPercent } from '@/theme/breakpoints';
@@ -45,6 +46,9 @@ interface MapViewProps {
   categoryFilterLabel?: string;
   showUserLocation?: boolean;
   userLocation?: { latitude: number; longitude: number } | null;
+  /** Relatos externos (Caderno da Cidade), somente leitura. */
+  externalReports?: ExternalReport[];
+  onPressExternalMarker?: (report: ExternalReport) => void;
   style?: object;
 }
 
@@ -55,6 +59,8 @@ export const MapViewComponent = React.memo(
     selectedReportId,
     categoryFilter,
     categoryFilterLabel,
+    externalReports = [],
+    onPressExternalMarker,
     style,
   }: MapViewProps) => {
     const responsive = useResponsive();
@@ -185,6 +191,51 @@ export const MapViewComponent = React.memo(
             })}
           </View>
         )}
+
+        {externalReports.length > 0 ? (
+          <View style={styles.externalSection}>
+            <View style={styles.externalHeader}>
+              <MaterialCommunityIcons name={ICONS.layers} size={16} color={colors.accent} />
+              <Text style={styles.externalTitle}>Relatos do Caderno da Cidade</Text>
+            </View>
+            {externalReports.map((report) => (
+              <Pressable
+                key={`external-${report.id}`}
+                onPress={() => onPressExternalMarker?.(report)}
+                accessibilityRole="button"
+                accessibilityLabel={`Relato do Caderno da Cidade: ${report.title}`}
+                style={({ pressed }: { pressed: boolean }) => [
+                  styles.card,
+                  styles.externalCard,
+                  pressed && styles.cardPressed,
+                ]}
+              >
+                <View style={[styles.cardIcon, styles.externalCardIcon]}>
+                  <MaterialCommunityIcons name={ICONS.layers} size={18} color={colors.accent} />
+                </View>
+                <View style={styles.cardBody}>
+                  <Text style={styles.cardTitle} numberOfLines={2}>
+                    {report.title}
+                  </Text>
+                  <View style={styles.cardMetaRow}>
+                    <Text style={styles.cardMeta}>{report.categoryName}</Text>
+                    {report.neighborhoodName ? (
+                      <Text style={styles.cardMeta}>{report.neighborhoodName}</Text>
+                    ) : null}
+                    <View style={styles.metaItem}>
+                      <MaterialCommunityIcons name={ICONS.thumbUp} size={14} color={colors.textMuted} />
+                      <Text style={styles.cardMeta}>{report.supportsCount}</Text>
+                    </View>
+                  </View>
+                </View>
+                <MaterialCommunityIcons name={ICONS.chevronRight} size={20} color={colors.textMuted} />
+              </Pressable>
+            ))}
+            <Text style={styles.externalAttribution}>
+              Fonte: Caderno da Cidade, com dados de moradores de Chapecó.
+            </Text>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -313,6 +364,31 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   cardMeta: {
+    fontSize: fontSize.caption,
+    color: colors.textMuted,
+  },
+  externalSection: {
+    marginTop: spacing.lg,
+  },
+  externalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  externalTitle: {
+    fontSize: fontSize.small,
+    fontWeight: fontWeight.bold,
+    color: colors.text,
+  },
+  externalCard: {
+    borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSoft,
+  },
+  externalCardIcon: {
+    backgroundColor: colors.surface,
+  },
+  externalAttribution: {
     fontSize: fontSize.caption,
     color: colors.textMuted,
   },

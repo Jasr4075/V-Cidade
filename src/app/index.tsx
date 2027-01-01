@@ -13,6 +13,11 @@ import { useCategories, useAnonymousId, useNearbyReports } from '@/hooks/useRepo
 import { useLocation } from '@/hooks/useLocation';
 import { useResponsive } from '@/hooks/useResponsive';
 import { CategoryGrid } from '@/components/CategoryGrid';
+import { CitySummaryCard } from '@/components/CitySummaryCard';
+import { ExternalReportDetail } from '@/components/ExternalReportDetail';
+import { useCadernoCidade } from '@/hooks/useCadernoCidade';
+import { findBudgetFunctionForCategory } from '@/services/cadernoCidade/cadernoCidade';
+import type { ExternalReport } from '@/types/cadernoCidade';
 import { ReportCard } from '@/components/ReportCard';
 import { MapViewComponent, MAP_REQUIRES_FIXED_HEIGHT } from '@/components/MapView';
 import { EmptyState } from '@/components/EmptyState';
@@ -39,6 +44,17 @@ export default function HomeScreen() {
   } = useLocation();
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [showExternalLayer, setShowExternalLayer] = useState(true);
+  const [selectedExternalReport, setSelectedExternalReport] = useState<ExternalReport | null>(
+    null
+  );
+  const {
+    summary: citySummary,
+    externalReports,
+    loading: cadernoLoading,
+    error: cadernoError,
+    refresh: refreshCaderno,
+  } = useCadernoCidade();
   const [mapRegion, setMapRegion] = useState(DEFAULT_MAP_REGION);
   const [showMap, setShowMap] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -101,9 +117,9 @@ export default function HomeScreen() {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([refreshCategories(), refreshReports()]);
+    await Promise.all([refreshCategories(), refreshReports(), refreshCaderno()]);
     setRefreshing(false);
-  }, [refreshCategories, refreshReports]);
+  }, [refreshCategories, refreshReports, refreshCaderno]);
 
   // Filtrar por categoria não deve empurrar o usuário para o formulário:
   // primeiro filtra a lista, e a navegação para "registrar" fica explícita.
@@ -149,6 +165,8 @@ export default function HomeScreen() {
       categoryFilter={selectedCategoryId || undefined}
       categoryFilterLabel={selectedCategoryLabel}
       userLocation={userLocation}
+      externalReports={showExternalLayer ? externalReports : []}
+      onPressExternalMarker={setSelectedExternalReport}
       style={styles.map}
     />
   );
@@ -270,6 +288,14 @@ export default function HomeScreen() {
         />
       </View>
 
+      <CitySummaryCard
+        summary={citySummary}
+        loading={cadernoLoading}
+        error={cadernoError}
+        externalReportsCount={externalReports.length}
+        onRetry={refreshCaderno}
+      />
+
       <View style={styles.sectionTight}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle} accessibilityRole="header">
@@ -310,6 +336,7 @@ export default function HomeScreen() {
   );
 
   return (
+    <>
     <ScrollView
       style={styles.scrollContainer}
       contentContainerStyle={{
@@ -352,6 +379,23 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        {showMap && externalReports.length > 0 ? (
+          <View style={styles.layerToggleRow}>
+            <Button
+              title={
+                showExternalLayer
+                  ? 'Ocultar relatos do Caderno da Cidade'
+                  : 'Mostrar relatos do Caderno da Cidade'
+              }
+              icon={ICONS.layers}
+              onPress={() => setShowExternalLayer((prev) => !prev)}
+              variant={showExternalLayer ? 'secondary' : 'ghost'}
+              size="small"
+              accessibilityHint="Alterna a camada de relatos externos no mapa"
+            />
+          </View>
+        ) : null}
+
         {showMap ? (
           <View
             style={[
@@ -372,6 +416,17 @@ export default function HomeScreen() {
 
       {listFooter}
     </ScrollView>
+    <ExternalReportDetail
+      report={selectedExternalReport}
+      budgetFunction={
+        selectedExternalReport
+          ? findBudgetFunctionForCategory(citySummary, selectedExternalReport.categorySlug)
+          : null
+      }
+      budgetYear={citySummary?.budgetYear ?? null}
+      onClose={() => setSelectedExternalReport(null)}
+    />
+    </>
   );
 }
 
@@ -669,6 +724,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 320,
     minWidth: 0,
+  },
+  layerToggleRow: {
+    flexDirection: 'row',
+    marginBottom: spacing.md,
   },
   mapBlock: {
     marginBottom: spacing.lg,
